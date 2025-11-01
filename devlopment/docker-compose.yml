@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: nautobot
+      POSTGRES_PASSWORD: nautobot
+      POSTGRES_DB: nautobot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  nautobot-app:
+    build:
+      context: ..
+      dockerfile: development/Dockerfile
+    depends_on:
+      - postgres
+    env_file:
+      - development/.env.example
+    ports:
+      - "8000:8080"
+
+  nautobot-worker:
+    image: ghcr.io/nautobot/nautobot:2.2
+    command: nautobot-server runworker
+    env_file:
+      - development/.env.example
+    depends_on:
+      - postgres
+
+  nautobot-beat:
+    image: ghcr.io/nautobot/nautobot:2.2
+    command: nautobot-server run_beat
+    env_file:
+      - development/.env.example
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
